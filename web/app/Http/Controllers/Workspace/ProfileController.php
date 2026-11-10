@@ -46,7 +46,8 @@ final class ProfileController
             Cookie::queue(SetLocale::COOKIE, $user->locale, 60 * 24 * 365);
         }
 
-        return redirect()->route('app.profile')->with('status', $user->email !== $wasEmail
+        // A link goes out only when there is a new address to send it to; removing the e-mail sends nothing.
+        return redirect()->route('app.profile')->with('status', $user->email !== null && $user->email !== $wasEmail
             ? __('Your details are saved. We sent a link to your new e-mail to confirm it.')
             : __('Your details are saved.'));
     }

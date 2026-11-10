@@ -14,12 +14,16 @@
                 <x-avatar :user="$user" size="xl" />
                 <div class="profile-who">
                     <h2 id="profile-name" class="profile-name" dir="auto">{{ $user->name }}</h2>
-                    <p class="profile-mail" dir="ltr">{{ $user->email }}</p>
+                    {{-- The e-mail, or the phone for a person who signs in without one. --}}
+                    @if ($user->contactLine() !== '')<p class="profile-mail" dir="ltr">{{ $user->contactLine() }}</p>@endif
                     <p class="profile-badges">
-                        @if ($user->hasVerifiedEmail())
-                            <span class="badge badge-ok"><x-icon name="check" :size="12" /> {{ __('E-mail confirmed') }}</span>
-                        @else
-                            <span class="badge badge-warn">{{ __('E-mail not confirmed yet') }}</span>
+                        {{-- Whether the e-mail is confirmed is only a question when there is one. --}}
+                        @if ($user->hasEmail())
+                            @if ($user->hasVerifiedEmail())
+                                <span class="badge badge-ok"><x-icon name="check" :size="12" /> {{ __('E-mail confirmed') }}</span>
+                            @else
+                                <span class="badge badge-warn">{{ __('E-mail not confirmed yet') }}</span>
+                            @endif
                         @endif
                         @if ($role)<span class="badge">{{ $role->label() }}</span>@endif
                     </p>
@@ -55,7 +59,7 @@
                 <header class="card-head"><h2 id="details-title">{{ __('Your details') }}</h2></header>
                 <div class="card-pad form form-grid">
                     <x-field wide name="name" bag="updateProfileInformation" :label="__('Your name')" :value="$user->name" autocomplete="name" maxlength="255" required />
-                    <x-field wide name="email" type="email" bag="updateProfileInformation" :label="__('Email')" :value="$user->email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" dir="ltr" required
+                    <x-field wide name="email" type="email" bag="updateProfileInformation" :label="__('Email (optional)')" :value="$user->email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" dir="ltr"
                         :hint="__('A new e-mail is confirmed with a link we send to it.')" />
                     <x-field name="phone" type="tel" bag="updateProfileInformation" :label="__('Phone (optional)')" :value="$user->phone" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="32"
                         :hint="__('Your own number, for notices by text message once they are offered.')" />
