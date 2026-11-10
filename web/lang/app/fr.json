@@ -2173,6 +2173,7 @@
     "This IMEI is not valid: check the 15 digits.": "Cet IMEI n’est pas valide : vérifiez les 15 chiffres.",
     "This PDF is larger than :mb MB.": "Ce PDF dépasse :mb Mo.",
     "This account does not belong to a workspace.": "Ce compte n’appartient à aucun espace de travail.",
+    "This account has no password to confirm. Sign in again to continue.": "Ce compte n’a pas de mot de passe à confirmer. Reconnectez-vous pour continuer.",
     "This balance has no instalments. Add the number of instalments and the next due date.": "Ce solde n’a pas d’échéances. Ajoutez le nombre d’échéances et la prochaine date.",
     "This business is being deleted, so nothing can be changed. The owner can restore it until :date.": "Cette entreprise est en cours de suppression : rien ne peut être modifié. Le propriétaire peut la restaurer jusqu’au :date.",
     "This business pays by card. Cancel the card subscription first, so Stripe stops charging them.": "Cette entreprise paie par carte. Annulez d’abord l’abonnement par carte pour que Stripe cesse de la débiter.",

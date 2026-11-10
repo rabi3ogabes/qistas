@@ -2173,6 +2173,7 @@
     "This IMEI is not valid: check the 15 digits.": "رقم IMEI هذا غير صحيح: تحقق من الأرقام الخمسة عشر.",
     "This PDF is larger than :mb MB.": "حجم ملف PDF هذا أكبر من :mb ميغابايت.",
     "This account does not belong to a workspace.": "هذا الحساب لا ينتمي إلى مساحة عمل.",
+    "This account has no password to confirm. Sign in again to continue.": "هذا الحساب بلا كلمة مرور لتأكيدها. سجّل الدخول مجددًا للمتابعة.",
     "This balance has no instalments. Add the number of instalments and the next due date.": "هذا الرصيد بلا أقساط. أضف عدد الأقساط وتاريخ القسط القادم.",
     "This business is being deleted, so nothing can be changed. The owner can restore it until :date.": "هذا النشاط قيد الحذف، فلا يمكن تغيير شيء. ويستطيع المالك استعادته حتى :date.",
     "This business pays by card. Cancel the card subscription first, so Stripe stops charging them.": "هذه المنشأة تدفع بالبطاقة. ألغِ الاشتراك بالبطاقة أولًا ليتوقف Stripe عن الخصم منها.",

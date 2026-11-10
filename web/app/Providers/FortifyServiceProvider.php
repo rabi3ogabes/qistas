@@ -8,10 +8,12 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Auth\StepUp;
 use App\Http\Responses\NeutralPasswordResetLinkResponse;
 use App\Http\Responses\RecordsRegistration;
 use App\Http\Responses\RecordsSignIn;
 use App\Http\Responses\RemembersTrustedDevice;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -56,7 +58,14 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
         Fortify::verifyEmailView(fn () => view('auth.verify-email'));
         Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+        // Which ways this person has to prove it is them: the page shows the password form only for a person who has one.
+        Fortify::confirmPasswordView(fn (Request $request) => view('auth.confirm-password', [
+            'methods' => ($user = $request->user()) instanceof User ? app(StepUp::class)->methodsFor($user) : [],
+        ]));
+        // Fortify's own check looks the person up again by e-mail, and with no e-mail on file that finds the first person
+        // who has none and checks THEIR password. Ours checks the signed-in person's own (see App\Auth\StepUp).
+        Fortify::confirmPasswordsUsing(fn ($user, ?string $password): bool => $user instanceof User
+            && app(StepUp::class)->verifyPassword($user, $password));
 
         $this->rateLimiters();
     }

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Activity\ActivityRecorder;
 use App\Activity\LastActivity;
+use App\Auth\PasswordStepUp;
+use App\Auth\StepUp;
 use App\Billing\BillingSettings;
 use App\Billing\Card\CardSettings;
 use App\Billing\Card\LiveStripeGateway;
@@ -150,6 +152,12 @@ class AppServiceProvider extends ServiceProvider
                 ? new FeatureCatalogue
                 : new FeatureCatalogue(locked: fn (Feature $feature): bool => $feature->isCore() && ! in_array($feature->value, $unlocked, true));
         });
+
+        // The ways a signed-in person proves it is still them before something serious (App\Auth\StepUp). Every way is
+        // a class in this tag; the phone code and the other-service methods add themselves here. Bound, not shared, and
+        // built from the tag each time, so a method tagged later is seen by the next one that asks.
+        $this->app->tag([PasswordStepUp::class], 'step-up.methods');
+        $this->app->bind(StepUp::class, fn ($app): StepUp => new StepUp($app->tagged('step-up.methods')));
 
         // The passkey package registers sign-in endpoints on its own. They stay off until their UI ships.
         Passkeys::ignoreRoutes();

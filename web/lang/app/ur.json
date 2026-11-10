@@ -2173,6 +2173,7 @@
     "This IMEI is not valid: check the 15 digits.": "یہ IMEI درست نہیں: 15 ہندسے جانچیں۔",
     "This PDF is larger than :mb MB.": "یہ PDF :mb MB سے بڑا ہے۔",
     "This account does not belong to a workspace.": "یہ اکاؤنٹ کسی ورک اسپیس سے منسلک نہیں ہے۔",
+    "This account has no password to confirm. Sign in again to continue.": "اس اکاؤنٹ میں تصدیق کے لیے کوئی پاس ورڈ نہیں ہے۔ جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
     "This balance has no instalments. Add the number of instalments and the next due date.": "اس بقایا کی کوئی اقساط نہیں۔ اقساط کی تعداد اور اگلی تاریخ شامل کریں۔",
     "This business is being deleted, so nothing can be changed. The owner can restore it until :date.": "یہ کاروبار حذف ہو رہا ہے، اس لیے کچھ بدلا نہیں جا سکتا۔ مالک اسے :date تک بحال کر سکتا ہے۔",
     "This business pays by card. Cancel the card subscription first, so Stripe stops charging them.": "یہ کاروبار کارڈ سے ادائیگی کرتا ہے۔ پہلے کارڈ والی سبسکرپشن منسوخ کریں تاکہ Stripe رقم کاٹنا بند کرے۔",
