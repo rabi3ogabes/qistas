@@ -6,6 +6,7 @@ namespace App\Auth;
 
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * The one place that decides how a person can get into their account, and whether they may give one of those ways up.
@@ -21,12 +22,18 @@ use Illuminate\Validation\ValidationException;
  * An e-mail address is never a way in by itself: it is what a password is typed next to.
  *
  * Whether a removal is allowed is answered by working out the ways in for a hypothetical "without it" state, from
- * plain booleans, so asking never touches the model or the database.
+ * plain booleans, so asking never changes the model or the database.
  *
- * What it says about a thing the person does not have (a Google link that was never made, an unverified phone, a
- * name it has never heard of): removing it changes nothing, so the answer is the same as for doing nothing, which is
- * yes when some way in works today and no when none does. Callers that only act when there is something to act on
- * are therefore never blocked by an empty slot, and a stranded account is never told that anything is safe to remove.
+ * What it says about a known thing the person does not have (a Google link that was never made, an unverified phone,
+ * an e-mail never given): removing it changes nothing, so the answer is the same as for doing nothing, which is yes
+ * when some way in works today and no when none does. Callers that only act when there is something to act on are
+ * therefore never blocked by an empty slot, and a stranded account is never told that anything is safe to remove.
+ *
+ * A method it does not know at all is a different thing: a bug in the caller, never a removal. Callers pass the class
+ * constants; a typo, a different casing ('Email'), another word ('mobile') or a provider taken unchecked from a request
+ * makes canRemove() and assertCanRemove() throw an InvalidArgumentException instead of answering, because answering
+ * "yes" to a name nobody checked is how an account gets stranded or a staff member loses their e-mail. The message
+ * names the method id only and is not for readers, so it is not translated.
  */
 final class SignInMethods
 {
@@ -66,6 +73,10 @@ final class SignInMethods
      *
      * Platform staff are held to more: their e-mail and password are never removable, whatever else they have. That
      * is checked first, so it holds even for a staff account that somehow has no other way in.
+     *
+     * @param  string  $method  one of the class constants
+     *
+     * @throws InvalidArgumentException when $method is not one of the class constants (a bug in the caller)
      */
     public function canRemove(User $user, string $method): bool
     {
@@ -78,17 +89,26 @@ final class SignInMethods
         $phone = $user->hasVerifiedPhone();
         $providers = $this->providersOf($user);
 
+        // Exhaustive over the known methods, and strict about spelling: anything else is refused loudly, not guessed at.
         match ($method) {
             self::PASSWORD => $password = false,
             self::EMAIL => $email = false,
             self::PHONE => $phone = false,
-            default => $providers = array_values(array_diff($providers, [$method])),
+            self::GOOGLE, self::MICROSOFT => $providers = array_values(array_diff($providers, [$method])),
+            default => throw new InvalidArgumentException("Unknown sign-in method: {$method}"),
         };
 
         return $this->waysIn($password, $email, $phone, $providers) !== [];
     }
 
-    /** Refuses, as a validation error on the field being removed, a removal that would leave no way to sign in. */
+    /**
+     * Refuses, as a validation error on the field being removed, a removal that would leave no way to sign in.
+     *
+     * @param  string  $method  one of the class constants
+     *
+     * @throws ValidationException when it would leave no way to sign in
+     * @throws InvalidArgumentException when $method is not one of the class constants (a bug in the caller)
+     */
     public function assertCanRemove(User $user, string $method): void
     {
         if (! $this->canRemove($user, $method)) {
