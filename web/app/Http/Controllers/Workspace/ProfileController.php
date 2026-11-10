@@ -30,6 +30,7 @@ final class ProfileController
             'user' => $user,
             'photo' => $user->photo,
             'role' => $tenant === null ? null : $user->roleIn($tenant->id),
+            'hasPassword' => $user->hasPassword(),
             'languages' => Locale::options(),
         ]);
     }
@@ -54,9 +55,11 @@ final class ProfileController
 
     public function password(Request $request, UpdateUserPassword $update): RedirectResponse
     {
-        $update->update($this->user($request), $request->only(['current_password', 'password', 'password_confirmation']));
+        $user = $this->user($request);
+        $hadPassword = $user->hasPassword();
+        $update->update($user, $request->only(['current_password', 'step_up_method', 'step_up_proof', 'password', 'password_confirmation']));
 
-        return redirect()->route('app.profile')->with('status', __('Your password is changed.'));
+        return redirect()->route('app.profile')->with('status', $hadPassword ? __('Your password is changed.') : __('Your password is set.'));
     }
 
     public function photo(Request $request): Response

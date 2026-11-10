@@ -81,12 +81,22 @@
                 @method('PUT')
                 <header class="card-head"><h2 id="password-title">{{ __('Password') }}</h2></header>
                 <div class="card-pad form form-grid">
-                    <x-field wide name="current_password" type="password" bag="updatePassword" :label="__('Current password')" autocomplete="current-password" required />
+                    @if ($hasPassword)
+                        <x-field wide name="current_password" type="password" bag="updatePassword" :label="__('Current password')" autocomplete="current-password" required />
+                    @else
+                        {{-- A first password is set after confirming it is you another way, a step-up method that Parts B and C bring. --}}
+                        <div class="field field-wide">
+                            <p class="field-hint">{{ __('This account has no password. Confirm that it is you another way to continue.') }}</p>
+                            @if ($errors->getBag('updatePassword')->has('step_up_proof'))
+                                <p class="field-error" role="alert">{{ $errors->getBag('updatePassword')->first('step_up_proof') }}</p>
+                            @endif
+                        </div>
+                    @endif
                     <x-field name="password" type="password" bag="updatePassword" :label="__('New password')" autocomplete="new-password" required
                         :hint="__('At least 10 characters, with capital and small letters, a number and a symbol.')" />
                     <x-field name="password_confirmation" type="password" bag="updatePassword" :label="__('Confirm the new password')" autocomplete="new-password" required />
                 </div>
-                <div class="settings-actions"><button class="btn" type="submit">{{ __('Change password') }}</button></div>
+                <div class="settings-actions"><button class="btn" type="submit">{{ $hasPassword ? __('Change password') : __('Set password') }}</button></div>
             </form>
 
             <nav class="card profile-links" aria-label="{{ __('More for your account') }}">

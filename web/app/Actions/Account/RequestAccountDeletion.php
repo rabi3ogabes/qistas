@@ -3,18 +3,18 @@
 namespace App\Actions\Account;
 
 use App\Auth\SecondFactor;
+use App\Auth\StepUp;
 use App\Http\ApiException;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Audit;
 use App\Tenancy\TenantRole;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Delete my account", as the app stores require it. The person proves who they are (password, and the code if
- * two-step sign-in is on).
+ * "Delete my account", as the app stores require it. The person proves who they are (their password, or a step-up
+ * method when they have none, see proveIdentity; and the code if two-step sign-in is on).
  *
  *  - The owner deletes the business: it turns read-only at once for everyone in it and is erased after
  *    DAYS_TO_RESTORE days (PurgeDeletedAccounts), unless the owner restores it first. The owner types the business's
@@ -26,26 +26,57 @@ final class RequestAccountDeletion
 {
     public const DAYS_TO_RESTORE = 30;
 
-    public function __construct(private readonly SecondFactor $secondFactor) {}
+    public function __construct(private readonly SecondFactor $secondFactor, private readonly StepUp $stepUp) {}
 
     /**
-     * @param  array{password?: mixed, code?: mixed, recovery_code?: mixed, confirm_name?: mixed}  $input
+     * @param  array{password?: mixed, step_up_method?: mixed, step_up_proof?: mixed, code?: mixed, recovery_code?: mixed, confirm_name?: mixed}  $input
      * @return array{scope: 'workspace', restore_until: string}|array{scope: 'login'}
      *
-     * @throws ValidationException when the password or the typed name is wrong
+     * @throws ValidationException when the proof or the typed name is wrong
      * @throws ApiException when the second step is missing or wrong
      */
     public function handle(User $user, Tenant $tenant, array $input): array
     {
-        if (! Hash::check((string) ($input['password'] ?? ''), $user->password)) {
-            throw ValidationException::withMessages(['password' => __('That password is not right.')]);
-        }
+        $this->proveIdentity($user, $input);
 
         $this->secondFactor->verify($user, $this->text($input['code'] ?? null), $this->text($input['recovery_code'] ?? null));
 
         return $user->roleIn($tenant->id) === TenantRole::Owner
             ? $this->deleteWorkspace($user, $tenant, trim((string) ($input['confirm_name'] ?? '')))
             : $this->deleteLogin($user, $tenant);
+    }
+
+    /**
+     * Is this really the person? Two ways, and the one the caller chose is the one that is checked:
+     *  - a step-up method (`step_up_method` with `step_up_proof`): any way App\Auth\StepUp offers this person,
+     *    their password included. It is the only way for a person who has no password;
+     *  - the password alone, as the app up to 1.30.0 sends it. A person who has none never passes this way: their
+     *    hash is empty, and neither a blank, a guess nor another person's password is checked against anything.
+     * When a proof is sent, a right password next to it does not make up for a wrong proof.
+     *
+     * @param  array<string, mixed>  $input
+     *
+     * @throws ValidationException
+     */
+    private function proveIdentity(User $user, array $input): void
+    {
+        $proof = $input['step_up_proof'] ?? null;
+
+        if ($proof !== null) {
+            $method = $input['step_up_method'] ?? null;
+
+            if (! is_string($method) || ! is_string($proof) || ! $this->stepUp->verify($user, $method, $proof)) {
+                throw ValidationException::withMessages(['step_up_proof' => __('We could not confirm it is you.')]);
+            }
+
+            return;
+        }
+
+        $password = $input['password'] ?? null;
+
+        if (! is_string($password) || ! $this->stepUp->verifyPassword($user, $password)) {
+            throw ValidationException::withMessages(['password' => __('That password is not right.')]);
+        }
     }
 
     /** @return array{scope: 'workspace', restore_until: string} */

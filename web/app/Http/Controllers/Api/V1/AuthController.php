@@ -74,7 +74,7 @@ final class AuthController
     /** Ends every signed-in device; API access tokens made on purpose (for integrations) are left alone. */
     public function logoutAll(Request $request): Response
     {
-        $request->user()->tokens()->where('abilities', 'like', '%"app"%')->delete();
+        $request->user()->appTokens()->delete();
 
         return response()->noContent();
     }

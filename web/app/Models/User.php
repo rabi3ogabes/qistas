@@ -16,12 +16,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * @property string|null $email null for a person who signs in without one (a phone number, Google or Microsoft); never ''
@@ -148,6 +150,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function identities(): HasMany
     {
         return $this->hasMany(UserIdentity::class);
+    }
+
+    /**
+     * The phones and tablets this person is signed in on: the tokens the app was given when it signed in. An access
+     * token made on purpose for an integration (see Api\V1\TokenController) is not one of them, so ending these leaves
+     * it alone. "Sign out everywhere" and a password reset both end exactly these.
+     *
+     * @return MorphMany<PersonalAccessToken, $this>
+     */
+    public function appTokens(): MorphMany
+    {
+        return $this->tokens()->where('abilities', 'like', '%"app"%');
     }
 
     /** Does this person have a password at all? A person who signs in with a phone code or another service may not. */

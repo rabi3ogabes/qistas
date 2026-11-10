@@ -25,7 +25,17 @@
 
             <form method="post" action="{{ route('app.account.delete.store') }}" class="form" novalidate>
                 @csrf
-                <x-field name="password" type="password" :label="__('Your password')" autocomplete="current-password" required />
+                @if ($hasPassword)
+                    <x-field name="password" type="password" :label="__('Your password')" autocomplete="current-password" required />
+                @else
+                    {{-- No password to type: the way to confirm is a step-up method, which Parts B and C bring (App\Auth\StepUp). --}}
+                    <div class="field">
+                        <p class="field-hint">{{ __('This account has no password. Confirm that it is you another way to continue.') }}</p>
+                        @if ($errors->has('step_up_proof') || $errors->has('password'))
+                            <p class="field-error" role="alert">{{ __('We could not confirm it is you.') }}</p>
+                        @endif
+                    </div>
+                @endif
                 @if ($twoFactor)
                     <x-field name="code" :label="__('Authentication code')" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" />
                 @endif

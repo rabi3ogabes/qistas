@@ -29,7 +29,7 @@ final class ProfileController
 
     public function password(Request $request, UpdateUserPassword $update): Response
     {
-        $update->update($this->user($request), $request->only(['current_password', 'password', 'password_confirmation']));
+        $update->update($this->user($request), $request->only(['current_password', 'step_up_method', 'step_up_proof', 'password', 'password_confirmation']));
 
         return response()->noContent();
     }

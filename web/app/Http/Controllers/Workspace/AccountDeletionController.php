@@ -23,6 +23,7 @@ final class AccountDeletionController
             'tenant' => $tenant,
             'isOwner' => $request->user()->roleIn($tenant->id) === TenantRole::Owner,
             'twoFactor' => $request->user()->hasConfirmedTwoFactor(),
+            'hasPassword' => $request->user()->hasPassword(),
             'days' => RequestAccountDeletion::DAYS_TO_RESTORE,
         ]);
     }
@@ -31,8 +32,15 @@ final class AccountDeletionController
     {
         $tenant = $current->get() ?? abort(403);
 
+        // The password, or a step-up method with its proof (a person with no password has only that): see the API's twin.
+        $request->validate([
+            'password' => ['required_without:step_up_proof', 'nullable', 'string'],
+            'step_up_method' => ['required_with:step_up_proof', 'nullable', 'string', 'max:50'],
+            'step_up_proof' => ['nullable', 'string', 'max:4096'],
+        ]);
+
         try {
-            $result = $delete->handle($request->user(), $tenant, $request->only(['password', 'code', 'recovery_code', 'confirm_name']));
+            $result = $delete->handle($request->user(), $tenant, $request->only(['password', 'step_up_method', 'step_up_proof', 'code', 'recovery_code', 'confirm_name']));
         } catch (ApiException $e) {
             // The second step is missing or wrong: show it under the code field.
             throw ValidationException::withMessages(['code' => $e->getMessage()]);

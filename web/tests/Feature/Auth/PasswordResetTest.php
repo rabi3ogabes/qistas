@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\V1\TokenController;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\ResetPasswordQueued;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Testing\TestResponse;
 
 const RESET_NEUTRAL = 'If an account exists for that email, we have sent a password reset link.';
 
@@ -75,4 +77,72 @@ it('refuses an invalid reset token', function () {
     ])->assertSessionHasErrors('email');
 
     expect(Hash::check('N3w!Passw0rd#1', $user->fresh()->password))->toBeFalse();
+});
+
+/** The reset form as the browser posts it, for a link made for this person a moment ago. */
+function resetWithLink(User $user, string $password = 'N3w!Passw0rd#1'): TestResponse
+{
+    return test()->post('/reset-password', [
+        'token' => Password::createToken($user), 'email' => $user->email,
+        'password' => $password, 'password_confirmation' => $password,
+    ]);
+}
+
+it('marks the e-mail verified once its own reset link has been used', function () {
+    $user = User::factory()->unverified()->create();
+    expect($user->hasVerifiedEmail())->toBeFalse();
+
+    resetWithLink($user)->assertRedirect(route('login'));
+
+    expect($user->fresh()->email_verified_at)->not->toBeNull()
+        ->and($user->fresh()->hasVerifiedEmail())->toBeTrue();
+});
+
+it('leaves the date of an e-mail that was already verified alone', function () {
+    $user = User::factory()->create(['email_verified_at' => '2026-01-15 10:00:00']);
+
+    resetWithLink($user)->assertRedirect(route('login'));
+
+    expect($user->fresh()->email_verified_at->toDateTimeString())->toBe('2026-01-15 10:00:00');
+});
+
+it('verifies nothing and signs nobody out when the reset is refused', function () {
+    $user = User::factory()->unverified()->create();
+    $user->createToken('Pixel', ['app']);
+
+    resetWithLink($user, 'weak')->assertSessionHasErrors('password');
+    $this->post('/reset-password', [
+        'token' => 'not-a-real-token', 'email' => $user->email,
+        'password' => 'N3w!Passw0rd#1', 'password_confirmation' => 'N3w!Passw0rd#1',
+    ])->assertSessionHasErrors('email');
+
+    expect($user->fresh()->email_verified_at)->toBeNull()
+        ->and($user->tokens()->count())->toBe(1)
+        ->and(Hash::check('N3w!Passw0rd#1', $user->fresh()->password))->toBeFalse();
+});
+
+it('signs the person’s phones out after a reset, but not an access token made on purpose', function () {
+    $user = User::factory()->create();
+    $someoneElse = User::factory()->create();
+    $user->createToken('Pixel', ['app']);
+    $user->createToken('iPad', ['app']);
+    $integration = $user->createToken('Accounting sync', [TokenController::ABILITY])->accessToken;
+    $theirs = $someoneElse->createToken('Their phone', ['app'])->accessToken;
+
+    resetWithLink($user)->assertRedirect(route('login'));
+
+    expect($user->tokens()->pluck('id')->all())->toBe([$integration->id])
+        ->and($someoneElse->tokens()->pluck('id')->all())->toBe([$theirs->id]);
+});
+
+it('gives a person who has no password a first one through the link sent to their e-mail', function () {
+    $user = User::factory()->socialOnly()->unverified()->create(['email' => 'social@example.com']);
+    expect($user->hasPassword())->toBeFalse();
+
+    resetWithLink($user)->assertRedirect(route('login'));
+
+    $user = $user->fresh();
+    expect($user->hasPassword())->toBeTrue()
+        ->and(Hash::check('N3w!Passw0rd#1', (string) $user->password))->toBeTrue()
+        ->and($user->hasVerifiedEmail())->toBeTrue();
 });
