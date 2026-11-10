@@ -24,19 +24,23 @@ final class RegisterTenantOwner
     private const FIRST_NAME_LIMIT = 40;
 
     /**
-     * @param  array{name: string, email: string, password: string, locale?: string|null, business_name?: string|null, country?: string|null, country_source?: string|null, timezone?: string|null}  $data  country_source is header, timezone, language, default or chosen; given a country without one, the country was chosen
+     * @param  array{name: string, email?: string|null, password?: string|null, locale?: string|null, business_name?: string|null, country?: string|null, country_source?: string|null, timezone?: string|null}  $data  email and password are optional: a person who signs in with a phone number or another service has neither. country_source is header, timezone, language, default or chosen; given a country without one, the country was chosen
      */
     public function handle(array $data): User
     {
         return DB::transaction(function () use ($data): User {
             $locale = $data['locale'] ?? 'en';
 
-            $user = User::create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'locale' => $locale,
-            ]);
+            $attributes = ['name' => $data['name'], 'locale' => $locale];
+
+            // Left out when there is none, so the account really has none (the columns are null, never '').
+            foreach (['email', 'password'] as $field) {
+                if (($data[$field] ?? null) !== null) {
+                    $attributes[$field] = $data[$field];
+                }
+            }
+
+            $user = User::create($attributes);
 
             $businessName = trim((string) ($data['business_name'] ?? ''));
             $name = $businessName !== '' ? $businessName : $this->placeholderName($data['name'], $locale);

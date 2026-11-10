@@ -24,8 +24,12 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
+ * @property string|null $email null for a person who signs in without one (a phone number, Google or Microsoft); never ''
+ * @property string|null $password null for a person who has no password (the hash otherwise)
  * @property Carbon|null $demo_expires_at set only on accounts the old public demo made (App\Sandbox\DemoCleanup finds them); null for every real account
- * @property string|null $phone the person's own phone, set on their profile
+ * @property string|null $phone the person's own phone, as they typed it on their profile
+ * @property string|null $phone_e164 the phone a text-message code proved, in international form (+966501234567); one person per number
+ * @property Carbon|null $phone_verified_at when that code was confirmed; set and cleared together with phone_e164
  * @property Carbon|null $trusted_devices_reset_at the last "forget trusted devices"; browsers remembered before ask again
  */
 // platform_role and status are deliberately not fillable: no request payload can ever set them.
@@ -135,22 +139,86 @@ class User extends Authenticatable implements MustVerifyEmail
         return $workspaces->isNotEmpty() && $workspaces->every(fn (string $status) => $status === 'suspended');
     }
 
+    /**
+     * The ways this person has signed in with another service (Google, Microsoft), at most one per provider.
+     * Removed with the person.
+     *
+     * @return HasMany<UserIdentity, $this>
+     */
+    public function identities(): HasMany
+    {
+        return $this->hasMany(UserIdentity::class);
+    }
+
+    /** Does this person have a password at all? A person who signs in with a phone code or another service may not. */
+    public function hasPassword(): bool
+    {
+        return $this->password !== null && $this->password !== '';
+    }
+
+    /** Does this person have an e-mail address? A blank one is stored as null, so null is the only "none". */
+    public function hasEmail(): bool
+    {
+        return $this->email !== null;
+    }
+
+    /** Has a text-message code proved the phone number on this account? The number alone, typed on a profile, proves nothing. */
+    public function hasVerifiedPhone(): bool
+    {
+        return $this->phone_e164 !== null && $this->phone_verified_at !== null;
+    }
+
+    /** How to point at this person on a screen: the e-mail, else the phone they gave, else nothing. */
+    public function contactLine(): string
+    {
+        foreach ([$this->email, $this->phone] as $line) {
+            if (is_string($line) && trim($line) !== '') {
+                return $line;
+            }
+        }
+
+        return '';
+    }
+
+    /** An address that does not exist cannot be verified, whatever email_verified_at says. */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email !== null && $this->email_verified_at !== null;
+    }
+
     // Both emails are queued: a request's duration never reveals whether an account exists (password reset),
     // and a slow or failing mail server neither slows the page nor loses the message (the queue retries).
+    // A person with no e-mail has nowhere to receive either, so nothing is sent or queued for them.
     public function sendPasswordResetNotification($token): void
     {
+        if ($this->email === null) {
+            return;
+        }
+
         $this->notify(new ResetPasswordQueued($token));
     }
 
     public function sendEmailVerificationNotification(): void
     {
+        if ($this->email === null) {
+            return;
+        }
+
         $this->notify(new VerifyEmailQueued);
     }
 
-    /** @return Attribute<string, string> */
+    /**
+     * The address is kept trimmed and lower-cased; a blank one (or none) is stored as null, never as ''.
+     *
+     * @return Attribute<string|null, string|null>
+     */
     protected function email(): Attribute
     {
-        return Attribute::set(fn (string $value) => mb_strtolower(trim($value)));
+        return Attribute::set(function (?string $value): ?string {
+            $address = mb_strtolower(trim((string) $value));
+
+            return $address === '' ? null : $address;
+        });
     }
 
     /**
@@ -162,6 +230,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'demo_expires_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'trusted_devices_reset_at' => 'datetime',
