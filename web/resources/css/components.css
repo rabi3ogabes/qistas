@@ -180,7 +180,11 @@
     .alert-info { background: var(--q-tint-sky); color: var(--q-info); }
 
     /* ---------- Tables: real tables on wide screens, labelled rows on phones ---------- */
-    .table-wrap { overflow-x: auto; }
+    /*
+     * Positioned so it is the containing block of the absolutely positioned .sr-only labels inside its cells: a static
+     * scroller does not clip them, and a label in a column past the edge would widen the whole page on a phone.
+     */
+    .table-wrap { position: relative; overflow-x: auto; }
     .table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
     .table th {
         padding: .625rem .875rem; text-align: start; font-size: .8125rem; font-weight: 600;
