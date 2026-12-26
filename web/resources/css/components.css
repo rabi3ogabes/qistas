@@ -109,20 +109,20 @@
     @media (hover: hover) and (pointer: fine) { .field input[type="file"]::file-selector-button:hover { background: color-mix(in srgb, var(--q-surface-alt) 70%, var(--q-line)); } }
 
     /* An on/off setting: a switch that slides, with the brand's colour when on. */
-    .switch {
+    input.switch {
         appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 2.75rem; height: 1.625rem; margin: 0;
         border-radius: 999px; background: color-mix(in srgb, var(--q-ink) 22%, var(--q-line)); cursor: pointer;
         transition: background-color var(--q-t-base) var(--q-ease-out);
     }
-    .switch::after {
+    input.switch::after {
         content: ""; position: absolute; top: .1875rem; inset-inline-start: .1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%;
         background: #fff; box-shadow: 0 1px 3px rgb(11 31 68 / .3); transition: transform var(--q-t-base) var(--q-ease-out);
     }
-    .switch:checked { background: var(--q-action); }
-    .switch:checked::after { transform: translateX(1.125rem); }
-    [dir="rtl"] .switch:checked::after { transform: translateX(-1.125rem); }
-    .switch:disabled { opacity: .55; cursor: not-allowed; }
-    .switch:focus-visible { outline: 2px solid var(--q-info); outline-offset: 2px; }
+    input.switch:checked { background: var(--q-action); }
+    input.switch:checked::after { transform: translateX(1.125rem); }
+    [dir="rtl"] input.switch:checked::after { transform: translateX(-1.125rem); }
+    input.switch:disabled { opacity: .55; cursor: not-allowed; }
+    input.switch:focus-visible { outline: 2px solid var(--q-info); outline-offset: 2px; }
 
     .check { display: flex; align-items: flex-start; gap: .625rem; font-weight: 400; cursor: pointer; }
     .check input { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .2rem; accent-color: var(--q-action); }
@@ -180,7 +180,7 @@
     .alert-info { background: var(--q-tint-sky); color: var(--q-info); }
 
     /* ---------- Tables: real tables on wide screens, labelled rows on phones ---------- */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { position: relative; overflow-x: auto; }
     .table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
     .table th {
         padding: .625rem .875rem; text-align: start; font-size: .8125rem; font-weight: 600;
